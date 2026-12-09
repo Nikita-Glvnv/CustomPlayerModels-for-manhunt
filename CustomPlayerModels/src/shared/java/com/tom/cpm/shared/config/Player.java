@@ -20,8 +20,6 @@ import com.tom.cpm.shared.network.NetHandler;
 import com.tom.cpm.shared.skin.PlayerTextureLoader;
 
 public abstract class Player<P> {
-	private static boolean enableRendering = true;
-
 	private CompletableFuture<ModelDefinition> definition;
 	private EnumMap<AnimationMode, AnimationHandler> animHandler = new EnumMap<>(AnimationMode.class);
 	private PlayerTextureLoader textures;
@@ -66,10 +64,14 @@ public abstract class Player<P> {
 
 	public ModelDefinition getModelDefinition0() {
 		try {
-			return enableRendering && definition != null ? definition.getNow(null) : null;
+			return isEnableRendering() ? getLoadedDefinition() : null;
 		} catch (Exception e) {
 			return null;
 		}
+	}
+
+	private ModelDefinition getLoadedDefinition() {
+		return definition != null ? definition.getNow(null) : null;
 	}
 
 	public ModelDefinition getModelDefinition() {
@@ -94,11 +96,12 @@ public abstract class Player<P> {
 	}
 
 	public static boolean isEnableRendering() {
-		return enableRendering;
+		return ModConfig.getCommonConfig().getBoolean(ConfigKeys.USE_CUSTOM_PLAYER_MODEL, false);
 	}
 
 	public static void setEnableRendering(boolean enableRendering) {
-		Player.enableRendering = enableRendering;
+		ModConfig.getCommonConfig().setBoolean(ConfigKeys.USE_CUSTOM_PLAYER_MODEL, enableRendering);
+		ModConfig.getCommonConfig().save();
 	}
 
 	public static boolean isEnableNames() {
@@ -115,8 +118,13 @@ public abstract class Player<P> {
 	}
 
 	public void cleanup() {
-		ModelDefinition def = getModelDefinition0();
-		if(def != null)MinecraftClientAccess.get().executeOnGameThread(def::cleanup);
+		// Release loaded resources even with rendering disabled.
+		try {
+			ModelDefinition def = getLoadedDefinition();
+			if(def != null)MinecraftClientAccess.get().executeOnGameThread(def::cleanup);
+		} catch (Exception e) {
+			// No resolved model resources to release.
+		}
 	}
 
 	public boolean isClientPlayer() {

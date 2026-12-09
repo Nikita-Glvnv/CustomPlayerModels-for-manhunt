@@ -335,6 +335,7 @@ public class PlayerModelSetup {
 		}
 
 		public static <T extends Enum<T>> ArmPose of(T value) {
+			if(value == null)return EMPTY;
 			for (int i = 0; i < VALUES.length; i++) {
 				ArmPose armPose = VALUES[i];
 				if(armPose.name().equals(value.name()))

@@ -80,6 +80,7 @@ public class SettingsPanel extends Panel {
 			addTabScroll("general", general, 5);
 
 			FlowLayout layout = new FlowLayout(general, 4, 1);
+			makeCheckbox(general, ConfigKeys.USE_CUSTOM_PLAYER_MODEL, false);
 			makeCheckbox(general, ConfigKeys.SHOW_LOADING_INFO, true);
 
 			Button kbButton = new Button(gui, gui.i18nFormat("label.cpm.keybinds.title"), () -> frm.openPopup(new KeybindsPopup(frm, ce)));

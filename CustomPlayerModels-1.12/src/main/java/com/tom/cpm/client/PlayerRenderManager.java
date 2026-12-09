@@ -172,9 +172,26 @@ public class PlayerRenderManager extends ModelRenderManager<Void, Void, ModelRen
 
 	private abstract static class RDH extends RedirectHolderRetro<ModelBase, ModelRenderer> {
 
+		private List<ModelRenderer> originalBoxList;
+
 		public RDH(ModelRenderManager<Void, Void, ModelRenderer, ModelBase> mngr, ModelBase model) {
 			super(mngr, model);
-			model.boxList = new QuarkList(model.boxList);
+		}
+
+		@Override
+		public void swapIn0() {
+			super.swapIn0();
+			originalBoxList = model.boxList;
+			model.boxList = new QuarkList(originalBoxList);
+		}
+
+		@Override
+		public void swapOut0() {
+			if(originalBoxList != null) {
+				model.boxList = originalBoxList;
+				originalBoxList = null;
+			}
+			super.swapOut0();
 		}
 	}
 
@@ -195,9 +212,18 @@ public class PlayerRenderManager extends ModelRenderManager<Void, Void, ModelRen
 
 		@Override
 		public void render(float scale) {
+			// Foreign renderers may retain a reference after CPM has unbound it.
+			if(parent == null) {
+				ModelRenderer original = parentProvider.get();
+				if(original != null && original != this)original.render(scale);
+				return;
+			}
 			this.buffers = new VBuffers(RetroGL::buffer);
-			render();
-			buffers.finishAll();
+			try {
+				render();
+			} finally {
+				buffers.finishAll();
+			}
 		}
 
 		@Override
@@ -266,6 +292,11 @@ public class PlayerRenderManager extends ModelRenderManager<Void, Void, ModelRen
 
 		@Override
 		public void postRender(float scale) {
+			if(parent == null) {
+				ModelRenderer original = parentProvider.get();
+				if(original != null && original != this)original.postRender(scale);
+				return;
+			}
 			MatrixStack.Entry e = getPartTransform();
 			if(e != null) {
 				multiplyStacks(e);

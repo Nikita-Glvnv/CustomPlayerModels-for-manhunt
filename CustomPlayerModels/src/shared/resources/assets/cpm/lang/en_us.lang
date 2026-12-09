@@ -1190,3 +1190,5 @@ label.cpm.key.left=Left Arrow
 label.cpm.key.right=Right Arrow
 label.cpm.key.menu=Menu
 label.cpm.key.print.screen=Print Screen
+label.cpm.config.useCustomPlayerModel=Use custom player models
+tooltip.cpm.config.useCustomPlayerModel=Enable CPM player rendering. Off by default; original player renderers are used when disabled.

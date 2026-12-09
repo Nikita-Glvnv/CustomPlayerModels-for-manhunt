@@ -33,6 +33,7 @@ public class RenderManager<G, P, M, D> {
 	@SuppressWarnings("unchecked")
 	public Player<P> loadPlayerProfile(G gprofile, P player, String unique) {
 		if(gprofile == null)gprofile = getProfile.apply(player);
+		if(gprofile == null)return null;
 		Player<P> profile = (Player<P>) loader.loadPlayer(gprofile, unique);
 		if(profile == null) {
 			return null;
@@ -62,6 +63,7 @@ public class RenderManager<G, P, M, D> {
 
 	public Player<P> loadPlayerState(G gprofile, P player, String unique, AnimationState state) {
 		Player<P> profile = loadPlayerProfile(gprofile, player, unique);
+		if(profile == null)return null;
 		ModelDefinition def = profile.getModelDefinition();
 		if (def != null) {
 			prepareAnimationState(profile, player, state);
@@ -99,8 +101,10 @@ public class RenderManager<G, P, M, D> {
 	public void bindPlayerState(Player<P> player, D buffer, M toBind, String arg, AnimationState state) {
 		if (player != null) {
 			ModelDefinition def = player.getModelDefinition();
-			renderManager.bindModel(toBind, arg, buffer, def, player, state);
+			if(def == null)return;
+			// Prepare before replacing any vanilla renderer fields.
 			renderManager.getAnimationEngine().prepareAnimations(player.persistentState, state, def);
+			renderManager.bindModel(toBind, arg, buffer, def, player, state);
 		}
 	}
 
@@ -115,6 +119,7 @@ public class RenderManager<G, P, M, D> {
 
 	public void bindHand(P player, D buffer, M model) {
 		Player<P> profile = loadPlayerProfile(null, player, ModelDefinitionLoader.PLAYER_UNIQUE);
+		if(profile == null)return;
 		ModelDefinition def = profile.getModelDefinition();
 		if (def != null) {
 			AnimationState state = new AnimationState(AnimationMode.HAND);
@@ -133,6 +138,7 @@ public class RenderManager<G, P, M, D> {
 
 	public void bindPlayer(P player, D buffer, M model) {
 		Player<P> profile = loadPlayerProfile(null, player, ModelDefinitionLoader.PLAYER_UNIQUE);
+		if(profile == null)return;
 		ModelDefinition def = profile.getModelDefinition();
 		if (def != null) {
 			AnimationState state = new AnimationState(AnimationMode.PLAYER);

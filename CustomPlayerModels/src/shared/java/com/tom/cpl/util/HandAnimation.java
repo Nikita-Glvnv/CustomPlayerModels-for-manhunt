@@ -27,6 +27,7 @@ public enum HandAnimation {
 	public static final HandAnimation[] VALUES = values();
 
 	public static <T extends Enum<T>> HandAnimation of(T value) {
+		if(value == null)return NONE;
 		String name = value.name();
 		for (int i = 0; i < VALUES.length; i++) {
 			HandAnimation e = VALUES[i];
@@ -37,6 +38,7 @@ public enum HandAnimation {
 	}
 
 	public static <T extends Enum<T>> HandAnimation map(T value) {
+		if(value == null)return NONE;
 		String name = value.name();
 		for (int i = 0; i < VALUES.length; i++) {
 			HandAnimation e = VALUES[i];

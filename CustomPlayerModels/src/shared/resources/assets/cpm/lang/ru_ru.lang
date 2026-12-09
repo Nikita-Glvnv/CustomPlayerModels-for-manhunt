@@ -1169,3 +1169,5 @@ label.cpm.key.right=Стрелка вправо
 label.cpm.key.menu=Меню
 label.cpm.key.print.screen=Print Screen
 meta.cpm.localeID=ru_ru
+label.cpm.config.useCustomPlayerModel=Использовать кастомные модели игроков
+tooltip.cpm.config.useCustomPlayerModel=Включить отрисовку игроков через CPM. По умолчанию выключено; при отключении используются оригинальные рендереры.

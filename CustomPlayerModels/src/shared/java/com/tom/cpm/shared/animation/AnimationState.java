@@ -28,6 +28,8 @@ public class AnimationState {
 	public Hand mainHand = Hand.RIGHT, activeHand = Hand.RIGHT, swingingHand = Hand.RIGHT;
 	public ArmPose leftArm = ArmPose.EMPTY, rightArm = ArmPose.EMPTY;
 	public HandAnimation usingAnimation = HandAnimation.NONE;
+	// No CPM action has been implemented for the held external item yet.
+	public boolean externalItemAction;
 	public boolean parrotLeft, parrotRight, isFreezing, isBurning, isOnLadder, isClimbing, inGui, firstPersonMod, voiceMuted, invisible;
 	public byte[] gestureData;
 	public byte[] prevGestureData;
@@ -57,6 +59,7 @@ public class AnimationState {
 		crawling = false;
 		tridentSpin = false;
 		usingAnimation = HandAnimation.NONE;
+		externalItemAction = false;
 		encodedState = 0;
 		moveAmountX = 0;
 		moveAmountY = 0;
@@ -151,6 +154,7 @@ public class AnimationState {
 	}
 
 	private VanillaPose getArmPose(ArmPose pose, boolean left) {
+		if(pose == null)return null;
 		switch (pose) {
 		case BLOCK:
 			return left ? VanillaPose.BLOCKING_LEFT : VanillaPose.BLOCKING_RIGHT;

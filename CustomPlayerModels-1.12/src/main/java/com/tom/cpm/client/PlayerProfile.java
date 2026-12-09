@@ -101,7 +101,8 @@ public class PlayerProfile extends Player<EntityPlayer> {
 		if(player.isRiding() && (player.getRidingEntity() != null && player.getRidingEntity().shouldRiderSit()))animState.riding = true;
 		if(player.isSneaking())animState.sneaking = true;
 		if(player.isSprinting())animState.sprinting = true;
-		if(player.isHandActive()) {
+		animState.externalItemAction = isExternalItem(player.getHeldItemMainhand()) || isExternalItem(player.getHeldItemOffhand());
+		if(player.isHandActive() && !isExternalItem(player.getActiveItemStack())) {
 			animState.usingAnimation = HandAnimation.of(player.getActiveItemStack().getItemUseAction());
 		}
 		if(player.isInWater())animState.retroSwimming = true;
@@ -149,10 +150,21 @@ public class PlayerProfile extends Player<EntityPlayer> {
 		if(model instanceof ModelPlayer) {
 			ModelPlayer m = (ModelPlayer) model;
 			animState.resetModel();
+			// MW reuses BLOCK/BOW poses for its own actions. Until an adapter
+			// exists, do not interpret those as CPM weapon or punch animations.
+			if(animState.externalItemAction)return;
 			animState.attackTime = m.swingProgress;
 			animState.leftArm = ArmPose.of(m.leftArmPose);
 			animState.rightArm = ArmPose.of(m.rightArmPose);
 		}
+	}
+
+	private static boolean isExternalItem(ItemStack stack) {
+		if(stack == null || stack.isEmpty())return false;
+		ResourceLocation id = stack.getItem().getRegistryName();
+		if(id == null)return false;
+		String domain = id.getResourceDomain();
+		return "modularwarfare".equals(domain) || "modularcontents".equals(domain);
 	}
 
 	@Override

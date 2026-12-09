@@ -634,6 +634,7 @@ public abstract class ModelRenderManager<D, S, P, MB> implements IPlayerRenderMa
 
 		public default ItemTransform getPartTransform0() {
 			RedirectHolder<?, ?, ?, P> holder = getHolder();
+			if(!holder.swappedIn || holder.def == null)return null;
 			VanillaModelPart part = getPart();
 			if(part == PlayerModelParts.LEFT_ARM) {
 				return holder.def.getTransform(ItemSlot.LEFT_HAND);

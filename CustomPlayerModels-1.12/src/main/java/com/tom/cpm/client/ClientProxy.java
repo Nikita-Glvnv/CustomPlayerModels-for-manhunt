@@ -111,20 +111,25 @@ public class ClientProxy extends CommonProxy {
 		renderApi(ModelBase.class, GameProfile.class).init();
 	}
 
-	@SubscribeEvent
+	// Other mods see original ModelPlayer fields in their normal Pre handlers.
+	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public void playerRenderPre(RenderPlayerEvent.Pre event) {
-		manager.bindPlayer(event.getEntityPlayer(), null, event.getRenderer().getMainModel());
-		manager.bindSkin(event.getRenderer().getMainModel(), TextureSheetType.SKIN);
+		if(!Player.isEnableRendering())return;
+		ModelPlayer model = event.getRenderer().getMainModel();
+		manager.bindPlayer(event.getEntityPlayer(), null, model);
+		if(mc.getPlayerRenderManager().isBound(model))manager.bindSkin(model, TextureSheetType.SKIN);
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
 	public void playerRenderPreC(RenderPlayerEvent.Pre event) {
-		if(event.isCanceled())manager.unbindFlush(event.getRenderer().getMainModel());
+		if(event.isCanceled() && mc.getPlayerRenderManager().isBound(event.getRenderer().getMainModel()))
+			manager.unbindFlush(event.getRenderer().getMainModel());
 	}
 
-	@SubscribeEvent
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public void playerRenderPost(RenderPlayerEvent.Post event) {
-		manager.unbindFlush(event.getRenderer().getMainModel());
+		if(mc.getPlayerRenderManager().isBound(event.getRenderer().getMainModel()))
+			manager.unbindFlush(event.getRenderer().getMainModel());
 	}
 
 	@SubscribeEvent
@@ -164,21 +169,24 @@ public class ClientProxy extends CommonProxy {
 	}
 
 	public void renderSkull(ModelBase skullModel, GameProfile profile) {
+		if(!Player.isEnableRendering())return;
 		manager.bindSkull(profile, null, skullModel);
-		manager.bindSkin(skullModel, TextureSheetType.SKIN);
+		if(mc.getPlayerRenderManager().isBound(skullModel))manager.bindSkin(skullModel, TextureSheetType.SKIN);
 	}
 
 	public void renderElytra(ModelBiped player, ModelElytra model) {
+		if(!Player.isEnableRendering() || !mc.getPlayerRenderManager().isBound(player))return;
 		manager.bindElytra(player, model);
-		manager.bindSkin(model, TextureSheetType.ELYTRA);
+		if(mc.getPlayerRenderManager().isBound(model))manager.bindSkin(model, TextureSheetType.ELYTRA);
 	}
 
 	public void renderArmor(ModelBase modelArmor, ModelBase modelLeggings,
 			ModelBiped player) {
+		if(!Player.isEnableRendering() || !mc.getPlayerRenderManager().isBound(player))return;
 		manager.bindArmor(player, modelArmor, 1);
 		manager.bindArmor(player, modelLeggings, 2);
-		manager.bindSkin(modelArmor, TextureSheetType.ARMOR1);
-		manager.bindSkin(modelLeggings, TextureSheetType.ARMOR2);
+		if(mc.getPlayerRenderManager().isBound(modelArmor))manager.bindSkin(modelArmor, TextureSheetType.ARMOR1);
+		if(mc.getPlayerRenderManager().isBound(modelLeggings))manager.bindSkin(modelLeggings, TextureSheetType.ARMOR2);
 	}
 
 	@SubscribeEvent
@@ -212,6 +220,7 @@ public class ClientProxy extends CommonProxy {
 
 	@SubscribeEvent
 	public void onRenderName(RenderLivingEvent.Specials.Pre<AbstractClientPlayer> evt) {
+		if(!Player.isEnableRendering())return;
 		if(evt.getEntity() instanceof AbstractClientPlayer) {
 			if(!Player.isEnableNames())
 				evt.setCanceled(true);
@@ -336,6 +345,7 @@ public class ClientProxy extends CommonProxy {
 
 	@SubscribeEvent
 	public void updateJump(PlayerSPPushOutOfBlocksEvent evt) {
+		if(!Player.isEnableRendering())return;
 		if(minecraft.player.onGround && minecraft.player.movementInput.jump) {
 			manager.jump(minecraft.player);
 		}

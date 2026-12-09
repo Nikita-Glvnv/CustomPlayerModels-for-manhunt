@@ -31,6 +31,7 @@ import com.tom.cpm.client.ClientProxy;
 import com.tom.cpm.client.PlayerRenderManager;
 import com.tom.cpm.client.RetroGL;
 import com.tom.cpm.shared.MinecraftObjectHolder;
+import com.tom.cpm.shared.config.Player;
 import com.tom.cpm.shared.definition.ModelDefinition;
 import com.tom.cpm.shared.model.RootModelType;
 import com.tom.cpm.shared.model.TextureSheetType;
@@ -39,20 +40,28 @@ import com.tom.cpm.shared.model.render.ModelRenderManager.BoundPlayer;
 import com.tom.cpm.shared.network.NetH;
 
 public class CPMASMClientHooks {
+	private static boolean enabled() {
+		return ClientProxy.INSTANCE != null && ClientProxy.mc != null && Player.isEnableRendering();
+	}
+
+	private static boolean bound(ModelBase model) {
+		return ClientProxy.mc != null && model != null && ClientProxy.mc.getPlayerRenderManager().isBound(model);
+	}
+
 	public static void renderSkull(ModelBase skullModel, GameProfile profile) {
-		if(profile != null) {
+		if(enabled() && profile != null) {
 			ClientProxy.INSTANCE.renderSkull(skullModel, profile);
 		}
 	}
 
 	public static void renderSkullPost(ModelBase skullModel, GameProfile profile) {
-		if(profile != null) {
+		if(bound(skullModel)) {
 			ClientProxy.INSTANCE.manager.unbind(skullModel);
 		}
 	}
 
 	public static void renderArmor(ModelBase in, Entity entityIn, float p_78088_2_, float p_78088_3_, float p_78088_4_, float p_78088_5_, float p_78088_6_, float scale, RenderLivingBase<?> renderer) {
-		if(in instanceof ModelBiped && renderer instanceof RenderPlayer) {
+		if(enabled() && bound(in) && renderer instanceof RenderPlayer && bound(renderer.getMainModel()) && in instanceof ModelBiped && renderer.getMainModel() instanceof ModelBiped) {
 			ModelBiped player = (ModelBiped) renderer.getMainModel();
 			PlayerRenderManager m = ClientProxy.mc.getPlayerRenderManager();
 			ModelBiped armor = (ModelBiped) in;
@@ -63,20 +72,34 @@ public class CPMASMClientHooks {
 			m.copyModelForArmor(player.bipedRightArm, armor.bipedRightArm);
 			m.copyModelForArmor(player.bipedRightLeg, armor.bipedRightLeg);
 			CPMClientAccess.setNoSetup(armor, true);
+			try {
+				RetroGL.colorHold();
+				in.render(entityIn, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, scale);
+			} finally {
+				RetroGL.colorHoldEnd();
+				CPMClientAccess.setNoSetup(armor, false);
+			}
+			return;
 		}
-		RetroGL.colorHold();
+		// Exact original render call for non-CPM armor.
 		in.render(entityIn, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, scale);
-		RetroGL.colorHoldEnd();
 	}
 
 	public static void renderArmorGlint(ModelBase in, Entity entityIn, float p_78088_2_, float p_78088_3_, float p_78088_4_, float p_78088_5_, float p_78088_6_, float scale) {
+		if(!enabled() || !bound(in)) {
+			in.render(entityIn, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, scale);
+			return;
+		}
 		RetroGL.colorHold();
-		in.render(entityIn, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, scale);
-		RetroGL.colorHoldEnd();
+		try {
+			in.render(entityIn, p_78088_2_, p_78088_3_, p_78088_4_, p_78088_5_, p_78088_6_, scale);
+		} finally {
+			RetroGL.colorHoldEnd();
+		}
 	}
 
 	public static void postRenderSkull(ModelRenderer r, float scale, RenderPlayer rpe) {
-		if(rpe != null)
+		if(enabled() && rpe != null && bound(rpe.getMainModel()))
 			rpe.getMainModel().bipedHead.postRender(scale);
 		else
 			r.postRender(scale);
@@ -95,6 +118,7 @@ public class CPMASMClientHooks {
 	}
 
 	public static void onArmorPre(LayerArmorBase this0, EntityLivingBase entitylivingbaseIn) {
+		if(!enabled())return;
 		ModelBase model = this0.renderer.getMainModel();
 		if(model instanceof ModelBiped) {
 			ClientProxy.INSTANCE.renderArmor(this0.modelArmor, this0.modelLeggings, (ModelBiped) model);
@@ -102,11 +126,12 @@ public class CPMASMClientHooks {
 	}
 
 	public static void onArmorPost(LayerArmorBase this0, EntityLivingBase entitylivingbaseIn) {
-		ClientProxy.INSTANCE.manager.unbind(this0.modelArmor);
-		ClientProxy.INSTANCE.manager.unbind(this0.modelLeggings);
+		if(bound(this0.modelArmor))ClientProxy.INSTANCE.manager.unbind(this0.modelArmor);
+		if(bound(this0.modelLeggings))ClientProxy.INSTANCE.manager.unbind(this0.modelLeggings);
 	}
 
 	public static void onElytraPre(LayerElytra this0, EntityLivingBase entitylivingbaseIn) {
+		if(!enabled())return;
 		ModelBase model = this0.renderPlayer.getMainModel();
 		if(model instanceof ModelBiped) {
 			ClientProxy.INSTANCE.renderElytra((ModelBiped) model, this0.modelElytra);
@@ -114,11 +139,13 @@ public class CPMASMClientHooks {
 	}
 
 	public static void onElytraPost(LayerElytra this0, EntityLivingBase entitylivingbaseIn) {
-		ClientProxy.INSTANCE.manager.unbind(this0.modelElytra);
+		if(bound(this0.modelElytra))ClientProxy.INSTANCE.manager.unbind(this0.modelElytra);
 	}
 
 	public static boolean renderCape(LayerCape this0, AbstractClientPlayer player, float partialTicks) {
+		if(!enabled())return false;
 		ModelPlayer model = this0.playerRenderer.getMainModel();
+		if(!bound(model))return false;
 		BoundPlayer pl = ClientProxy.INSTANCE.manager.getPlayerFromModel(model);
 		if(pl != null) {
 			ModelDefinition def = pl.definition;
@@ -136,29 +163,33 @@ public class CPMASMClientHooks {
 	}
 
 	public static boolean renderCape(LayerCape this0, EntityLivingBase entitylivingbaseIn, float partialTicks) {
-		return renderCape(this0, (AbstractClientPlayer) entitylivingbaseIn, partialTicks);
+		return entitylivingbaseIn instanceof AbstractClientPlayer && renderCape(this0, (AbstractClientPlayer) entitylivingbaseIn, partialTicks);
 	}
 
 	public static void onHandRightPre(RenderPlayer this0, AbstractClientPlayer player) {
+		if(!enabled())return;
 		ClientProxy.INSTANCE.manager.bindHand(player, null, this0.getMainModel());
-		ClientProxy.INSTANCE.manager.bindSkin(this0.getMainModel(), TextureSheetType.SKIN);
+		if(bound(this0.getMainModel()))ClientProxy.INSTANCE.manager.bindSkin(this0.getMainModel(), TextureSheetType.SKIN);
 	}
 
 	public static void onHandRightPost(RenderPlayer this0, AbstractClientPlayer player) {
-		ClientProxy.INSTANCE.manager.unbindFlush(this0.getMainModel());
+		if(bound(this0.getMainModel()))ClientProxy.INSTANCE.manager.unbindFlush(this0.getMainModel());
 	}
 
 	public static void onHandLeftPre(RenderPlayer this0, AbstractClientPlayer player) {
+		if(!enabled())return;
 		ClientProxy.INSTANCE.manager.bindHand(player, null, this0.getMainModel());
-		ClientProxy.INSTANCE.manager.bindSkin(this0.getMainModel(), TextureSheetType.SKIN);
+		if(bound(this0.getMainModel()))ClientProxy.INSTANCE.manager.bindSkin(this0.getMainModel(), TextureSheetType.SKIN);
 	}
 
 	public static void onHandLeftPost(RenderPlayer this0, AbstractClientPlayer player) {
-		ClientProxy.INSTANCE.manager.unbindFlush(this0.getMainModel());
+		if(bound(this0.getMainModel()))ClientProxy.INSTANCE.manager.unbindFlush(this0.getMainModel());
 	}
 
 	public static void onRenderParrot(RenderPlayer renderer, EntityPlayer entitylivingbaseIn, boolean leftShoulderIn) {
+		if(!enabled() || renderer == null)return;
 		ModelPlayer model = renderer.getMainModel();
+		if(!bound(model))return;
 		BoundPlayer pl = ClientProxy.INSTANCE.manager.getPlayerFromModel(model);
 		if(pl != null) {
 			ModelDefinition def = pl.definition;
@@ -174,6 +205,7 @@ public class CPMASMClientHooks {
 	}
 
 	public static boolean onRenderPlayerModel(RenderPlayer this0, EntityLivingBase player0, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor) {
+		if(!enabled() || !bound(this0.getMainModel()) || !(player0 instanceof AbstractClientPlayer) || !(this0 instanceof IPlayerRenderer))return false;
 		AbstractClientPlayer player = (AbstractClientPlayer) player0;
 		IPlayerRenderer this1 = (IPlayerRenderer) this0;
 		boolean pBodyVisible = this1.cpm$isVisible(player);
